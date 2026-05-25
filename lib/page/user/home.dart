@@ -1,7 +1,11 @@
-import 'package:coffe_shop_app/page/details.dart';
-import 'package:coffe_shop_app/page/favorit.dart';
-import 'package:coffe_shop_app/page/order.dart';
+import 'package:coffe_shop_app/page/user/details.dart';
+import 'package:coffe_shop_app/page/user/favorite.dart';
+import 'package:coffe_shop_app/page/user/order.dart';
+import 'package:coffe_shop_app/page/user/profile.dart';
+import 'package:coffe_shop_app/provider/coffee_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:coffe_shop_app/model/data.dart';
 
 class HomePage extends StatefulWidget {
@@ -16,21 +20,14 @@ class _HomePageState extends State<HomePage>
   late TabController tabController;
   ScrollController scrollController = ScrollController();
   TextEditingController searchText = TextEditingController();
-  bool s1 = true;
-  bool s2 = false;
-  bool s3 = false;
-  bool s4 = false;
+  String selectedCategory = "All Coffee";
   int _currentIndex = 0;
 
-  List<Data> filteredList() {
-    if (s2) {
-      return l.where((item) => item.type == "Macchiato").toList();
-    } else if (s3) {
-      return l.where((item) => item.type == "Latte").toList();
-    } else if (s4) {
-      return l.where((item) => item.type == "Americano").toList();
+  List<Data> filteredList(List<Data> sourceList) {
+    if (selectedCategory != "All Coffee") {
+      return sourceList.where((item) => item.type == selectedCategory).toList();
     } else {
-      return l;
+      return sourceList;
     }
   }
 
@@ -48,8 +45,13 @@ class _HomePageState extends State<HomePage>
 
   @override
   Widget build(BuildContext context) {
+    final coffeeProvider = Provider.of<CoffeeProvider>(context);
+    final coffeeList = filteredList(coffeeProvider.coffees);
+
     return Scaffold(
-      body: Stack(
+      body: coffeeProvider.isLoading
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFFc67c4e)))
+          : Stack(
         children: [
           Column(
             children: [
@@ -131,32 +133,21 @@ class _HomePageState extends State<HomePage>
                                     Icons.search,
                                     color: Colors.white,
                                   ),
-                                  onPressed: () {
-                                    String searchText2 = searchText.text
-                                        .toLowerCase();
-                                    final index = filteredList().indexWhere(
-                                      (item) => item.name
-                                          .toLowerCase()
-                                          .contains(searchText2),
-                                    );
-                                    if (index != -1) {
-                                      scrollController.animateTo(
-                                        (index ~/ 2) * 280.0,
-                                        duration: const Duration(
-                                          milliseconds: 500,
-                                        ),
-                                        curve: Curves.easeInOut,
+                                    onPressed: () {
+                                      String searchText2 = searchText.text.toLowerCase();
+                                      final index = coffeeList.indexWhere(
+                                        (item) => item.name.toLowerCase().contains(searchText2),
                                       );
-                                    } else {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        const SnackBar(
-                                          content: Text("Not found"),
-                                        ),
-                                      );
-                                    }
-                                  },
+                                      if (index != -1) {
+                                        scrollController.animateTo(
+                                          (index ~/ 2) * 280.0,
+                                          duration: const Duration(milliseconds: 500),
+                                          curve: Curves.easeInOut,
+                                        );
+                                      } else {
+                                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Not found")));
+                                      }
+                                    },
                                 ),
                               ),
                             ],
@@ -176,13 +167,21 @@ class _HomePageState extends State<HomePage>
             right: 20,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: Container(
+              child: SizedBox(
                 height: 150,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset('assets/img/Banner1.png', fit: BoxFit.cover),
+                    coffeeList.isNotEmpty && coffeeList.first.path.startsWith('http')
+                        ? CachedNetworkImage(
+                            imageUrl: coffeeList.first.path,
+                            fit: BoxFit.cover,
+                            placeholder: (context, url) => const Center(child: CircularProgressIndicator(color: Color(0xFFc67c4e))),
+                            errorWidget: (context, url, error) => Container(color: const Color(0xFF313131)),
+                          )
+                        : Container(color: const Color(0xFF313131)),
                     Container(
+                      color: Colors.black.withValues(alpha: 0.3),
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,98 +235,41 @@ class _HomePageState extends State<HomePage>
             right: 20,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        s1 = true;
-                        s2 = false;
-                        s3 = false;
-                        s4 = false;
-                      });
-                    },
-                    style: TextButton.styleFrom(
-                      backgroundColor: s1
-                          ? const Color(0xFFc67c4e)
-                          : Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                    ),
-                    child: Text(
-                      "All Coffee",
-                      style: TextStyle(color: s1 ? Colors.white : Colors.black),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        s1 = false;
-                        s2 = true;
-                        s3 = false;
-                        s4 = false;
-                      });
-                    },
-                    style: TextButton.styleFrom(
-                      backgroundColor: s2
-                          ? const Color(0xFFc67c4e)
-                          : Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                    ),
-                    child: Text(
-                      "Macchiato",
-                      style: TextStyle(color: s2 ? Colors.white : Colors.black),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        s1 = false;
-                        s2 = false;
-                        s3 = true;
-                        s4 = false;
-                      });
-                    },
-                    style: TextButton.styleFrom(
-                      backgroundColor: s3
-                          ? const Color(0xFFc67c4e)
-                          : Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                    ),
-                    child: Text(
-                      "Latte",
-                      style: TextStyle(color: s3 ? Colors.white : Colors.black),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        s1 = false;
-                        s2 = false;
-                        s3 = false;
-                        s4 = true;
-                      });
-                    },
-                    style: TextButton.styleFrom(
-                      backgroundColor: s4
-                          ? const Color(0xFFc67c4e)
-                          : Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                    ),
-                    child: Text(
-                      "Americano",
-                      style: TextStyle(color: s4 ? Colors.white : Colors.black),
-                    ),
-                  ),
-                ],
+              child: Builder(
+                builder: (context) {
+                  List<String> categories = ["All Coffee"];
+                  categories.addAll(coffeeProvider.coffees.map((e) => e.type).toSet());
+                  
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    children: categories.map((category) {
+                      bool isSelected = selectedCategory == category;
+
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: TextButton(
+                          onPressed: () {
+                            setState(() {
+                              selectedCategory = category;
+                            });
+                          },
+                          style: TextButton.styleFrom(
+                            backgroundColor: isSelected
+                                ? const Color(0xFFc67c4e)
+                                : Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                          ),
+                          child: Text(
+                            category,
+                            style: TextStyle(color: isSelected ? Colors.white : Colors.black),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  );
+                }
               ),
             ),
           ),
@@ -336,12 +278,30 @@ class _HomePageState extends State<HomePage>
             left: 0,
             right: 0,
             bottom: 0,
-
-            child: Container(
+            child: coffeeList.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.coffee, size: 80, color: Colors.grey[300]),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No coffee available yet',
+                          style: TextStyle(fontSize: 16, color: Colors.grey[500]),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Ask the admin to add products',
+                          style: TextStyle(fontSize: 13, color: Colors.grey[400]),
+                        ),
+                      ],
+                    ),
+                  )
+                : Container(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: GridView.builder(
                 controller: scrollController,
-                itemCount: filteredList().length,
+                itemCount: coffeeList.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 15,
@@ -349,7 +309,7 @@ class _HomePageState extends State<HomePage>
                   childAspectRatio: 0.6,
                 ),
                 itemBuilder: (context, index) {
-                  final item = filteredList()[index];
+                  final item = coffeeList[index];
                   return GestureDetector(
                  onTap: () {
     Navigator.push(
@@ -375,15 +335,22 @@ class _HomePageState extends State<HomePage>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           ClipRRect(
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(16),
-                            ),
-                            child: Image.asset(
-                              item.path,
-                              height: 100,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                            ),
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                            child: item.path.startsWith('http')
+                                ? CachedNetworkImage(
+                                    imageUrl: item.path,
+                                    height: 100,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                    placeholder: (context, url) => const Center(child: CircularProgressIndicator(color: Color(0xFFc67c4e))),
+                                    errorWidget: (context, url, error) => const Icon(Icons.error),
+                                  )
+                                : Image.asset(
+                                    item.path,
+                                    height: 100,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                  ),
                           ),
                           Padding(
                             padding: const EdgeInsets.all(8.0),
@@ -419,22 +386,23 @@ class _HomePageState extends State<HomePage>
                     
                                     SizedBox(width: 30),
                                     FloatingActionButton(
+                                      heroTag: 'fab_${item.id}_$index',
                                      onPressed: () {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => OrderPage(
-          coffeeName: l[index].name,
-          imagePath: l[index].path,
-          currentPrice: l[index].price,
-          subname: l[index].subname,
+          coffeeName: item.name,
+          imagePath: item.path,
+          currentPrice: item.price,
+          subname: item.subname,
         ),
       ),
     );
   },
-                                      backgroundColor: Color(0xFFC67C4E),
-                                      shape: CircleBorder(),
-                                      child: Icon(
+                                      backgroundColor: const Color(0xFFC67C4E),
+                                      shape: const CircleBorder(),
+                                      child: const Icon(
                                         Icons.add,
                                         color: Color(0xffffffff),
                                         size: 24,
@@ -468,14 +436,24 @@ onTap: (index) {
       MaterialPageRoute(builder: (context) => const FavoritesPage()));
   }
   if (index == 2) {
+    if (coffeeList.isNotEmpty) {
+      final item = coffeeList.first;
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => OrderPage(
+           coffeeName: item.name,
+           imagePath: item.path,
+           currentPrice: item.price,
+           subname: item.subname,
+        )),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("No coffee available")));
+    }
+  } else if (index == 3) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const OrderPage(
-         coffeeName: "Caramel Macchiato",
-      imagePath: "assets/img/p1.png",
-        currentPrice: 4.5,
-     subname: "Sweet Foam",
-      )),
+      MaterialPageRoute(builder: (context) => const ProfileScreen()),
     );
   } else {
     setState(() {
@@ -487,7 +465,7 @@ onTap: (index) {
         selectedItemColor: Color(0xFFC67C4E),
         unselectedItemColor: Colors.grey,
 
-        items: [
+        items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home),
              label: 'Home'),
@@ -499,10 +477,10 @@ onTap: (index) {
             icon: Icon(Icons.shopping_cart),
             label: 'Cart',
           ),
-          // BottomNavigationBarItem(
-          //   icon: Icon(Icons.person),
-          //   label: 'Profile',
-          // ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person),
+            label: 'Profile',
+          ),
         ],
       ),
     );

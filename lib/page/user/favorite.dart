@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
-
-import 'package:coffe_shop_app/page/favorites_list.dart';
+import 'package:provider/provider.dart';
+import 'package:coffe_shop_app/provider/favorites_provider.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class FavoritesPage extends StatelessWidget {
   const FavoritesPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final favorites = FavoritesList.favoriteItems;
+    final favoritesProvider = Provider.of<FavoritesProvider>(context);
+    final favorites = favoritesProvider.items;
 
     return Scaffold(
       appBar: AppBar(
@@ -35,11 +37,24 @@ class FavoritesPage extends StatelessWidget {
                   color: Colors.white,
                   elevation: 2,
                   child: ListTile(
-                    leading: Image.asset(
-                      item.image,
-                      width: 50,
-                      height: 50,
-                      fit: BoxFit.cover,
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: item.image.startsWith('http')
+                          ? CachedNetworkImage(
+                              imageUrl: item.image,
+                              width: 50,
+                              height: 50,
+                              fit: BoxFit.cover,
+                              placeholder: (context, url) => const SizedBox(width: 50, height: 50, child: CircularProgressIndicator()),
+                              errorWidget: (context, url, error) => const Icon(Icons.image, size: 50),
+                            )
+                          : Image.asset(
+                              item.image,
+                              width: 50,
+                              height: 50,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 50),
+                            ),
                     ),
                     title: Text(
                       item.coffeeName,
@@ -49,9 +64,11 @@ class FavoritesPage extends StatelessWidget {
                       item.subname,
                       style: const TextStyle(color: Colors.grey),
                     ),
-                    trailing: Text(
-                      '${item.price.toStringAsFixed(2)} EGP',
-                      style: const TextStyle(color: Color(0xFFC67C4E)),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete, color: Colors.red),
+                      onPressed: () {
+                        favoritesProvider.toggleFavorite(item);
+                      },
                     ),
                   ),
                 );

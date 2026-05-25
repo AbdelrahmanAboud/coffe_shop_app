@@ -1,11 +1,11 @@
-import 'package:coffe_shop_app/page/favorite_item.dart';
-import 'package:coffe_shop_app/page/favorites_list.dart';
-import 'package:coffe_shop_app/page/order.dart';
+import 'package:coffe_shop_app/page/user/favorite_item.dart';
+import 'package:coffe_shop_app/page/user/order.dart';
+import 'package:coffe_shop_app/provider/favorites_provider.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:readmore/readmore.dart';
+import 'package:provider/provider.dart';
 
 class Details extends StatefulWidget {
-
   final String coffeeName;
   final String imagePath;
   final double price;
@@ -20,63 +20,54 @@ class Details extends StatefulWidget {
     required this.price,
     required this.rating,
     required this.description,
-     required this.subname,
-
+    required this.subname,
   });
 
   @override
-  State<Details> createState() => _CartpageState();
+  State<Details> createState() => _DetailsState();
 }
 
-class _CartpageState extends State<Details> {
-bool isFavorite = false;
+class _DetailsState extends State<Details> {
   late double currentPrice;
 
-  bool click = false;
   bool small = true;
   bool medium = false;
   bool large = false;
+
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     currentPrice = widget.price;
-      isFavorite = FavoritesList.isFavorite(widget.coffeeName, widget.subname); 
   }
 
   @override
   Widget build(BuildContext context) {
+    final favoritesProvider = Provider.of<FavoritesProvider>(context);
+    bool isFavorite = favoritesProvider.isFavorite(widget.coffeeName, widget.subname);
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         leading: IconButton(
           onPressed: () {
-            Navigator.pop(context); // عودة للصفحة السابقة
+            Navigator.pop(context);
           },
-          icon: Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back),
         ),
         actions: [
           IconButton(
-           onPressed: () {
-  setState(() {
-    click = !click;
-
-   final favItem = FavoriteItem(
-  coffeeName: widget.coffeeName,
-  subname: widget.subname,
-  price: widget.price,
-  image: widget.imagePath,
-
-
-    );
-
-    FavoritesList.toggleFavorite(favItem);
-  });
-},
-
-            icon: click
-                ? Icon(Icons.favorite, color: Colors.red)
-                : Icon(Icons.favorite_border_outlined),
+            onPressed: () {
+              final favItem = FavoriteItem(
+                coffeeName: widget.coffeeName,
+                subname: widget.subname,
+                price: widget.price,
+                image: widget.imagePath,
+              );
+              favoritesProvider.toggleFavorite(favItem);
+            },
+            icon: isFavorite
+                ? const Icon(Icons.favorite, color: Colors.red)
+                : const Icon(Icons.favorite_border_outlined),
           ),
         ],
         title: const Center(child: Text('Detail')),
@@ -91,12 +82,22 @@ bool isFavorite = false;
               padding: const EdgeInsets.symmetric(horizontal: 25),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(25),
-                child: Image.asset(
-                  widget.imagePath,
-                  width: MediaQuery.of(context).size.width * 0.85,
-                  height: 200,
-                  fit: BoxFit.cover,
-                ),
+                child: widget.imagePath.startsWith('http')
+                    ? CachedNetworkImage(
+                        imageUrl: widget.imagePath,
+                        width: MediaQuery.of(context).size.width * 0.85,
+                        height: 200,
+                        fit: BoxFit.cover,
+                        placeholder: (context, url) => const Center(child: CircularProgressIndicator(color: Color(0xFFc67c4e))),
+                        errorWidget: (context, url, error) => const Icon(Icons.image, size: 200),
+                      )
+                    : Image.asset(
+                        widget.imagePath,
+                        width: MediaQuery.of(context).size.width * 0.85,
+                        height: 200,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 200),
+                      ),
               ),
             ),
             const SizedBox(height: 15),
@@ -133,61 +134,44 @@ bool isFavorite = false;
                       const Text("(230)", style: TextStyle(fontSize: 12)),
                     ],
                   ),
-                  Divider(
+                  const Divider(
                     color: Colors.grey,
                     thickness: 1.5,
                     indent: 20,
                     endIndent: 20,
                   ),
                   const SizedBox(height: 10),
-                  Text(
+                  const Text(
                     "Description",
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: const Color.fromARGB(255, 0, 0, 0),
+                      color: Color.fromARGB(255, 0, 0, 0),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Container(
-                    constraints: BoxConstraints(minHeight: 60),
-                    child: ReadMoreText(
+                    constraints: const BoxConstraints(minHeight: 60),
+                    child: Text(
                       widget.description,
-                      trimLines: 2,
-                      trimMode: TrimMode.Line,
-                      trimCollapsedText: 'Read more',
-                      trimExpandedText: ' Show less',
-                      style: TextStyle(fontSize: 14, color: Color(0xffA2A2A2)),
-                      moreStyle: TextStyle(
-                        color: Color(0xffC67C4E),
-                        fontSize: 14,
-                      ),
-                      lessStyle: TextStyle(
-                        color: Color(0xffC67C4E),
-                        fontSize: 14,
-                      ),
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, color: Color(0xffA2A2A2)),
                     ),
                   ),
-                  SizedBox(height: 15),
-                  Text(
+                  const SizedBox(height: 15),
+                  const Text(
                     "Size",
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
-                  SizedBox(height: 10),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: small
-                              ? Color(0xFFEDD6C8)
-                              : Colors.white,
-                          side: small
-                              ? BorderSide(color: Color(0xFFC67C4E))
-                              : BorderSide.none,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 42,
-                            vertical: 20,
-                          ),
+                          backgroundColor: small ? const Color(0xFFEDD6C8) : Colors.white,
+                          side: small ? const BorderSide(color: Color(0xFFC67C4E)) : BorderSide.none,
+                          padding: const EdgeInsets.symmetric(horizontal: 42, vertical: 20),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -206,24 +190,16 @@ bool isFavorite = false;
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: small ? Color(0xFFC67C4E) : Colors.black,
+                            color: small ? const Color(0xFFC67C4E) : Colors.black,
                           ),
                         ),
                       ),
-                      SizedBox(width: 12),
-
+                      const SizedBox(width: 12),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: medium
-                              ? Color(0xFFEDD6C8)
-                              : Colors.white,
-                          side: medium
-                              ? BorderSide(color: Color(0xFFC67C4E))
-                              : BorderSide.none,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 42,
-                            vertical: 20,
-                          ),
+                          backgroundColor: medium ? const Color(0xFFEDD6C8) : Colors.white,
+                          side: medium ? const BorderSide(color: Color(0xFFC67C4E)) : BorderSide.none,
+                          padding: const EdgeInsets.symmetric(horizontal: 42, vertical: 20),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -242,24 +218,16 @@ bool isFavorite = false;
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: medium ? Color(0xFFC67C4E) : Colors.black,
+                            color: medium ? const Color(0xFFC67C4E) : Colors.black,
                           ),
                         ),
                       ),
-                      SizedBox(width: 12),
-
+                      const SizedBox(width: 12),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: large
-                              ? Color(0xFFEDD6C8)
-                              : Colors.white,
-                          side: large
-                              ? BorderSide(color: Color(0xFFC67C4E))
-                              : BorderSide.none,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 42,
-                            vertical: 20,
-                          ),
+                          backgroundColor: large ? const Color(0xFFEDD6C8) : Colors.white,
+                          side: large ? const BorderSide(color: Color(0xFFC67C4E)) : BorderSide.none,
+                          padding: const EdgeInsets.symmetric(horizontal: 42, vertical: 20),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -278,7 +246,7 @@ bool isFavorite = false;
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: large ? Color(0xFFC67C4E) : Colors.black,
+                            color: large ? const Color(0xFFC67C4E) : Colors.black,
                           ),
                         ),
                       ),
@@ -287,27 +255,26 @@ bool isFavorite = false;
                 ],
               ),
             ),
-           
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
                   Column(
                     children: [
-                      Text(
+                      const Text(
                         "price",
                         style: TextStyle(
                           fontSize: 14,
                           color: Color(0xff909090),
                         ),
                       ),
-                      SizedBox(height: 5,),
+                      const SizedBox(height: 5),
                       Padding(
                         padding: const EdgeInsets.only(left: 8.0),
                         child: Text(
                           "\$ ${currentPrice.toStringAsFixed(2)}",
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 18,
                             color: Color(0xffC67C4E),
                             fontWeight: FontWeight.bold,
@@ -316,26 +283,29 @@ bool isFavorite = false;
                       ),
                     ],
                   ),
-                  SizedBox(width: 90),
+                  const SizedBox(width: 90),
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 50.0,
-                      vertical: 40.0,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 50.0, vertical: 40.0),
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Color(0xffC67C4E),
+                        backgroundColor: const Color(0xffC67C4E),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       onPressed: () {
-                        Navigator.of(context).push(MaterialPageRoute(builder: 
-                        (context)=>OrderPage(coffeeName: widget.coffeeName, imagePath: widget.imagePath, currentPrice: currentPrice, subname:widget.subname)
-                        )
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => OrderPage(
+                              coffeeName: widget.coffeeName,
+                              imagePath: widget.imagePath,
+                              currentPrice: currentPrice,
+                              subname: widget.subname,
+                            ),
+                          ),
                         );
                       },
-                      child: Text(
+                      child: const Text(
                         "Buy Now",
                         style: TextStyle(
                           fontSize: 16,
